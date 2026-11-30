@@ -11,4 +11,7 @@ stow --target=$HOME/.config/nvim nvim
 mkdir -p $HOME/.config/yazi
 stow --target=$HOME/.config/yazi yazi
 
+mkdir -p $HOME/.config/rex
+stow --target=$HOME/.config/rex rex
+
 cd ../..

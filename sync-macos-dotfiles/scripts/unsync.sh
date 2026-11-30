@@ -10,4 +10,7 @@ rm -r $HOME/.config/nvim
 stow --target=$HOME/.config/yazi -D yazi
 rm -r $HOME/.config/yazi
 
+stow --target=$HOME/.config/rex -D rex
+rm -r $HOME/.config/rex
+
 cd ../..

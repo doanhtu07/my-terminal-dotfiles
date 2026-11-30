@@ -1,0 +1,73 @@
+local M = {}
+
+local SHELLS = {
+    zsh = true,
+    bash = true,
+    sh = true,
+    fish = true,
+    nu = true,
+    tcsh = true,
+    csh = true,
+    ksh = true,
+    dash = true,
+    elvish = true,
+    xonsh = true,
+    pwsh = true,
+    powershell = true
+}
+
+-- Login shells carry a leading dash in argv0, such as "-zsh".
+local function normalized(name)
+    if not name then
+        return nil
+    end
+    name = name:gsub("^%-", "")
+    return name:lower()
+end
+
+function M.is_shell(proc)
+    if not proc then
+        return false
+    end
+    local by_argv0 = normalized(proc.argv0)
+    local by_name = normalized(proc.name)
+    return (by_argv0 and SHELLS[by_argv0] or by_name and SHELLS[by_name]) or false
+end
+
+function M.is_running(proc)
+    if not proc or not proc.foreground then
+        return false
+    end
+    local foreground = proc.foreground
+    if proc.child and foreground.pid == proc.child.pid then
+        return false
+    end
+    return not M.is_shell(foreground)
+end
+
+function M.basename(path)
+    if not path then
+        return nil
+    end
+    local name = path:match("([^/]+)$")
+    if name and name ~= "" then
+        return name
+    end
+    return path
+end
+
+function M.command(proc)
+    if not proc or not proc.foreground then
+        return nil
+    end
+    local foreground = proc.foreground
+    if foreground.script then
+        local name = M.basename(foreground.script)
+        if name and name ~= "" then
+            return name
+        end
+    end
+    return foreground.argv0 or foreground.name
+end
+
+return M
