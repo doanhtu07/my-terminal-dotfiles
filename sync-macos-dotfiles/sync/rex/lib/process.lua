@@ -56,6 +56,27 @@ function M.basename(path)
     return path
 end
 
+function M.cwd(proc)
+    if not proc then
+        return nil
+    end
+    if proc.foreground and proc.foreground.cwd and proc.foreground.cwd ~= "" then
+        return proc.foreground.cwd
+    end
+    if proc.child and proc.child.cwd and proc.child.cwd ~= "" then
+        return proc.child.cwd
+    end
+    if proc.home and proc.home ~= "" then
+        return proc.home
+    end
+    return nil
+end
+
+function M.is_shell_name(name)
+    local normalized_name = normalized(name)
+    return normalized_name ~= nil and SHELLS[normalized_name] or false
+end
+
 function M.command(proc)
     if not proc or not proc.foreground then
         return nil

@@ -39,8 +39,14 @@ rex.action {
             dir = cwd.for_block(active.focused_block_id, session_id)
         end
 
+        -- Create the tab without taking focus, then move it into place, then
+        -- focus it. Creating it focused makes the later focus step a no-op,
+        -- because the session's active window is already the new tab: the
+        -- server then sends no active_window_changed event after the move, and
+        -- the app keeps showing the tab it had before.
         local created, create_err = rex.session.new_window {
             session_id = session_id,
+            focus = false,
             layout = rex.layout.block {
                 flavor = "com.superlogical.terminal.shell",
                 options = {
@@ -62,6 +68,36 @@ rex.action {
             }
             if not moved then
                 error(move_err or "Could not move the tab", 0)
+            end
+        end
+
+        -- Focus last, after the move, so the session's active window really
+        -- changes here and the server emits active_window_changed.
+        local focused, focus_err = rex.session.focus_window {
+            session_id = session_id,
+            window_id = created.window_id
+        }
+        if not focused then
+            error(focus_err or "Could not focus the new tab", 0)
+        end
+
+        -- The app keeps its own selected tab, so the server-side focus above
+        -- doesn't change what it shows. Ask the app that ran the action to show
+        -- the new tab. A CLI run has no app to ask, and the app refuses client
+        -- actions that come from one.
+        local clients = ctx.client_id and rex.session.list_clients {
+            session_id = session_id
+        }
+        for _, client in ipairs(clients and clients.clients or {}) do
+            if client.client_id == ctx.client_id and client.info and client.info.kind == "app" then
+                -- The app drops the request when it arrives before the app has
+                -- applied the new window, so give it a moment first.
+                rex.exec({"sleep", "0.2"})
+                rex.client.queue("session.select", {
+                    session_id = session_id,
+                    window_id = created.window_id
+                })
+                break
             end
         end
 

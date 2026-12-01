@@ -1,4 +1,5 @@
 local blocks = require("lib.blocks")
+local process = require("lib.process")
 
 local M = {}
 
@@ -36,21 +37,7 @@ function M.for_block(block_id, session_id)
     end
 
     local proc = blocks.call_method(session_id, block_id, "process")
-    if not proc then
-        return nil
-    end
-
-    if proc.foreground and proc.foreground.cwd and proc.foreground.cwd ~= "" then
-        return proc.foreground.cwd
-    end
-    if proc.child and proc.child.cwd and proc.child.cwd ~= "" then
-        return proc.child.cwd
-    end
-    if proc.home and proc.home ~= "" then
-        return proc.home
-    end
-
-    return nil
+    return process.cwd(proc)
 end
 
 return M

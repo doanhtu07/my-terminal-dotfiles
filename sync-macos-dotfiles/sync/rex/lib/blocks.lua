@@ -1,3 +1,5 @@
+local process = require("lib.process")
+
 local M = {}
 
 local TERMINAL = "com.superlogical.terminal"
@@ -27,24 +29,74 @@ function M.decode_id(id)
     return session_id, block_id
 end
 
-local function tab_label(index)
-    return "Tab " .. tostring(index)
+local function trim(text)
+    return (text:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
-local function window_label(window, index)
-    if window.label and window.label ~= "" then
-        return window.label
+-- The name Rex's own Go to Anything shows: the terminal's title when a program
+-- set one, otherwise the tab's label. `command` is the non-shell program in the
+-- foreground, so the picker can be searched by agent name.
+function M.describe(session_id, block_id, proc)
+    local result = M.call_method(session_id, block_id, "title")
+    local title = result and result.title or ""
+
+    proc = proc or M.call_method(session_id, block_id, "process")
+    local command = process.command(proc)
+    if command then
+        command = command:gsub("^%-", "")
+        if process.is_shell_name(command) then
+            command = nil
+        end
     end
-    return tab_label(index)
+
+    return {
+        title = trim(title),
+        command = command
+    }
 end
 
-local function block_label(block, window, index)
-    if block.label and block.label ~= "" then
-        return block.label
+-- Two lines: the block's name, then what it is. The session is on every row so
+-- filtering by session name finds every block in it; the program is the "tag"
+-- line, keeping the name line clean.
+function M.display(entry, info)
+    local title = info and info.title
+    if not title or title == "" then
+        title = entry.window_label
     end
-    return window_label(window, index)
+
+    local subtitle = entry.session_label
+    if info and info.command then
+        subtitle = subtitle .. " · " .. info.command
+    end
+
+    return {
+        title = title,
+        subtitle = subtitle
+    }
 end
 
+-- Focus a block and bring its session and tab forward, the way the pickers do.
+function M.select(entry)
+    if not entry then
+        return nil, "No block to select"
+    end
+
+    local focused, focus_err = rex.session.focus_block {
+        session_id = entry.session_id,
+        block_id = entry.block_id
+    }
+    if not focused then
+        return nil, focus_err or "Could not focus the block"
+    end
+
+    rex.client.queue("session.select", {
+        session_id = entry.session_id,
+        window_id = entry.window_id
+    })
+    return true
+end
+
+-- Every placed terminal block, in the server's session order, then tab order.
 function M.list(ctx)
     local list, list_err = rex.call("session.list")
     if not list then
@@ -55,59 +107,41 @@ function M.list(ctx)
     local current = ctx and ctx.session_id
     local entries = {}
 
-    local function add_session(session)
+    for _, session in ipairs(sessions) do
         local view, view_err = rex.call("session.view", {
             session_id = session.session_id
         })
         if not view then
-            return view_err
-        end
+            -- A session the action's client isn't attached to is skipped; the
+            -- current session failing is fatal.
+            if current and session.session_id == current then
+                return nil, view_err
+            end
+            rex.log("warn", "rex blocks: skipped session " .. tostring(session.label) .. ": " .. tostring(view_err))
+        else
+            for index, window in ipairs(view.windows or {}) do
+                local label = window.label
+                if not label or label == "" then
+                    label = "Tab " .. tostring(index)
+                end
+                local active = window.window_id == view.active_window_id
 
-        local windows = view.windows or {}
-        for index, window in ipairs(windows) do
-            local active = window.window_id == view.active_window_id
-            local label = window_label(window, index)
-
-            for _, layer in ipairs(window.layers or {}) do
-                for _, block in ipairs(layer.blocks or {}) do
-                    if block.creator_name == TERMINAL then
-                        entries[#entries + 1] = {
-                            session_id = session.session_id,
-                            session_label = view.label or session.label or session.session_id,
-                            window_id = window.window_id,
-                            window_label = label,
-                            window_index = index,
-                            block_id = block.block_id,
-                            block_label = block.label,
-                            title = block_label(block, window, index),
-                            focused = active and window.focused_block_id == block.block_id or false,
-                            active_window = active
-                        }
+                for _, layer in ipairs(window.layers or {}) do
+                    for _, block in ipairs(layer.blocks or {}) do
+                        if block.creator_name == TERMINAL then
+                            entries[#entries + 1] = {
+                                session_id = session.session_id,
+                                session_label = view.label or session.label or session.session_id,
+                                window_id = window.window_id,
+                                window_label = label,
+                                window_index = index,
+                                block_id = block.block_id,
+                                block_label = block.label,
+                                focused = active and window.focused_block_id == block.block_id or false
+                            }
+                        end
                     end
                 end
-            end
-        end
-
-        return nil
-    end
-
-    if current then
-        for _, session in ipairs(sessions) do
-            if session.session_id == current then
-                local err = add_session(session)
-                if err then
-                    return nil, err
-                end
-                break
-            end
-        end
-    end
-
-    for _, session in ipairs(sessions) do
-        if session.session_id ~= current then
-            local err = add_session(session)
-            if err then
-                return nil, err
             end
         end
     end

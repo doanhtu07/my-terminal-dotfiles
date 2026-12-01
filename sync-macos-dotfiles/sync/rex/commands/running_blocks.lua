@@ -19,15 +19,13 @@ rex.action {
             if #items >= 2000 then
                 break
             end
+
             local proc = blocks.call_method(entry.session_id, entry.block_id, "process")
             if process.is_running(proc) then
-                items[#items + 1] = {
-                    id = blocks.encode_id(entry.session_id, entry.block_id),
-                    title = entry.title,
-                    subtitle = entry.session_label .. " › " .. entry.window_label,
-                    detail = process.command(proc),
-                    icon = "terminal"
-                }
+                local info = blocks.describe(entry.session_id, entry.block_id)
+                local item = blocks.display(entry, info)
+                item.id = blocks.encode_id(entry.session_id, entry.block_id)
+                items[#items + 1] = item
             end
         end
 
@@ -59,18 +57,10 @@ rex.action {
             end
         end
 
-        local focused, focus_err = rex.session.focus_block {
-            session_id = session_id,
-            block_id = block_id
-        }
-        if not focused then
-            error(focus_err or "Could not focus the block", 0)
+        local ok, select_err = blocks.select(selected)
+        if not ok then
+            error(select_err or "Could not focus the block", 0)
         end
-
-        rex.client.queue("session.select", {
-            session_id = session_id,
-            window_id = selected and selected.window_id or nil
-        })
 
         return {
             block_id = block_id,
