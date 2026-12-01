@@ -58,13 +58,24 @@ end
 -- Two lines: the block's name, then what it is. The session is on every row so
 -- filtering by session name finds every block in it; the program is the "tag"
 -- line, keeping the name line clean.
+-- A program's terminal title is the most specific name. Without one, use the
+-- block's own label rather than the tab's, because a tab can hold several
+-- panes: a pane labeled "--build" in a tab labeled "mobile" is not the pane
+-- labeled "mobile". The default "shell" label names nothing, so fall back to
+-- the tab's label for those.
 function M.display(entry, info)
     local title = info and info.title
     if not title or title == "" then
-        title = entry.window_label
+        title = entry.block_label
+        if not title or title == "" or title == "shell" then
+            title = entry.window_label
+        end
     end
 
     local subtitle = entry.session_label
+    if entry.window_label and entry.window_label ~= "" and entry.window_label ~= title then
+        subtitle = subtitle .. " · " .. entry.window_label
+    end
     if info and info.command then
         subtitle = subtitle .. " · " .. info.command
     end
