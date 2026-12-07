@@ -109,12 +109,17 @@ end
 
 -- Every placed terminal block, in the server's session order, then tab order.
 function M.list(ctx)
-    local list, list_err = rex.call("session.list")
-    if not list then
+    -- Attach to every session's events so session.view works for sessions
+    -- other than the action's own. Without this the server rejects them with
+    -- "stream is not attached to session" and they are silently skipped.
+    local all, list_err = rex.call("session.attach_all", {
+        event_scope = "session"
+    })
+    if not all then
         return nil, list_err
     end
 
-    local sessions = list.sessions or {}
+    local sessions = all.sessions or {}
     local current = ctx and ctx.session_id
     local entries = {}
 

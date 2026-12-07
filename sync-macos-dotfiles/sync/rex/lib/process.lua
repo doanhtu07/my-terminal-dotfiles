@@ -13,7 +13,10 @@ local SHELLS = {
     elvish = true,
     xonsh = true,
     pwsh = true,
-    powershell = true
+    powershell = true,
+    -- macOS starts a login shell under /usr/bin/login. When that shell is
+    -- stopped, login is the foreground process; it is not a running program.
+    login = true
 }
 
 -- Login shells carry a leading dash in argv0, such as "-zsh".
@@ -34,15 +37,14 @@ function M.is_shell(proc)
     return (by_argv0 and SHELLS[by_argv0] or by_name and SHELLS[by_name]) or false
 end
 
+-- A block opened with a command runs that command as the terminal's own
+-- child, so foreground and child share a pid while it works. Only a shell in
+-- the foreground means nothing is running.
 function M.is_running(proc)
     if not proc or not proc.foreground then
         return false
     end
-    local foreground = proc.foreground
-    if proc.child and foreground.pid == proc.child.pid then
-        return false
-    end
-    return not M.is_shell(foreground)
+    return not M.is_shell(proc.foreground)
 end
 
 function M.basename(path)
