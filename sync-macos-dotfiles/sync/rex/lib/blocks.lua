@@ -55,15 +55,13 @@ function M.describe(session_id, block_id, proc)
     }
 end
 
--- Two lines: the block's name, then what it is. The session is on every row so
--- filtering by session name finds every block in it; the program is the "tag"
--- line, keeping the name line clean.
+-- The name people see for a block.
 -- A program's terminal title is the most specific name. Without one, use the
 -- block's own label rather than the tab's, because a tab can hold several
 -- panes: a pane labeled "--build" in a tab labeled "mobile" is not the pane
 -- labeled "mobile". The default "shell" label names nothing, so fall back to
 -- the tab's label for those.
-function M.display(entry, info)
+function M.name(entry, info)
     local title = info and info.title
     if not title or title == "" then
         title = entry.block_label
@@ -71,6 +69,36 @@ function M.display(entry, info)
             title = entry.window_label
         end
     end
+    return title
+end
+
+-- The three names a block has: its own, its tab's, and its session's, named
+-- the way the picker names it. The labels only exist in a listing, so look the
+-- block up there. Nil and a reason when it is not a placed terminal.
+function M.names(ctx, session_id, block_id)
+    local entries, list_err = M.list(ctx)
+    if not entries then
+        return nil, list_err
+    end
+
+    for _, entry in ipairs(entries) do
+        if entry.block_id == block_id and (not session_id or entry.session_id == session_id) then
+            return {
+                block = M.name(entry, M.describe(entry.session_id, entry.block_id)),
+                tab = entry.window_label,
+                session = entry.session_label
+            }
+        end
+    end
+
+    return nil, "Block not found"
+end
+
+-- Two lines: the block's name, then what it is. The session is on every row so
+-- filtering by session name finds every block in it; the program is the "tag"
+-- line, keeping the name line clean.
+function M.display(entry, info)
+    local title = M.name(entry, info)
 
     local subtitle = entry.session_label
     if entry.window_label and entry.window_label ~= "" and entry.window_label ~= title then
