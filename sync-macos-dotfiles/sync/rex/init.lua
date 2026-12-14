@@ -14,10 +14,12 @@ rex.bind("cmd+t", "new_tab_after")
 rex.bind("cmd+n", "new_session_after")
 rex.bind("alt+cmd+o", "open_in_vscode")
 
--- OpenCode doesn't report a resume command yet. Detect the process and
--- continue the last session in the pane's project after a server restart.
+-- OpenCode reports its on-screen session as `opencode --session <id>` when the
+-- agent-tools program-resume TUI plugin is installed; Rex's built-in `opencode`
+-- rule trusts that report. Keep a detection fallback for TUIs without the
+-- reporter: continue the last session in the pane's project after a restart.
 -- Requires Rex 1.0.1 or newer (detect/run resume rules).
-rex.set("resume.trust.opencode", {
+rex.set("resume.trust.opencode-fallback", {
     command = {"opencode"},
     flags = {
         ["--continue"] = "drop",
