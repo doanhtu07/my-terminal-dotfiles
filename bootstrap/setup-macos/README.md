@@ -106,9 +106,7 @@ Run the `auto-install.sh` script
 
 ### Install computer control tools
 
-- yabai
-- skhd
-- aerospace
+- hammerspoon
 - raycast
 - JankyBorders
 - alt-tab
@@ -159,11 +157,6 @@ You can delete any configs that you don't need for a clean symlink process
 - Then `git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm`
 - Create a new tmux session and run `tmux source-file ~/.tmux.conf`
 - Do Prefix + I again to re-install plugins
-
-### (Optional) Run `yabai` and `skhd`
-
-- **NOTE**: This step is optional because you can just use `aerospace` for window management instead
-- Run `yabai --start-service` and `skhd --start-service`
 
 ## 6. Cool knowledge notes
 

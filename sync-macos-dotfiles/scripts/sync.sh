@@ -14,4 +14,7 @@ stow --target=$HOME/.config/yazi yazi
 mkdir -p $HOME/.config/rex
 stow --target=$HOME/.config/rex rex
 
+mkdir -p $HOME/.hammerspoon
+stow --target=$HOME/.hammerspoon hammerspoon
+
 cd ../..

@@ -13,4 +13,7 @@ rm -r $HOME/.config/yazi
 stow --target=$HOME/.config/rex -D rex
 rm -r $HOME/.config/rex
 
+stow --target=$HOME/.hammerspoon -D hammerspoon
+rm -r $HOME/.hammerspoon
+
 cd ../..
