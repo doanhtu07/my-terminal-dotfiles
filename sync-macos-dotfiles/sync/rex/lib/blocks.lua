@@ -33,12 +33,17 @@ local function trim(text)
     return (text:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+-- The title a program set for its terminal, trimmed, or an empty string.
+function M.title(session_id, block_id)
+    local result = M.call_method(session_id, block_id, "title")
+    return trim(result and result.title or "")
+end
+
 -- The name Rex's own Go to Anything shows: the terminal's title when a program
 -- set one, otherwise the tab's label. `command` is the non-shell program in the
 -- foreground, so the picker can be searched by agent name.
 function M.describe(session_id, block_id, proc)
-    local result = M.call_method(session_id, block_id, "title")
-    local title = result and result.title or ""
+    local title = M.title(session_id, block_id)
 
     proc = proc or M.call_method(session_id, block_id, "process")
     local command = process.command(proc)
@@ -50,7 +55,7 @@ function M.describe(session_id, block_id, proc)
     end
 
     return {
-        title = trim(title),
+        title = title,
         command = command
     }
 end

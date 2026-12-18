@@ -26,6 +26,46 @@ function M.target(ctx, args)
     error("Block not found", 0)
 end
 
+local function default_window_label(window_id)
+    if type(window_id) ~= "string" then
+        return nil
+    end
+
+    local suffix = window_id:match("([^-]+)$")
+    if not suffix or #suffix < 8 then
+        return nil
+    end
+
+    return "Window " .. suffix:sub(-8)
+end
+
+local function is_generated_label(entry, kind)
+    if kind == "tab" then
+        return entry.window_label == default_window_label(entry.window_id)
+    end
+
+    return entry.block_label == "shell"
+end
+
+-- The dialog's starting value and placeholder. A generated label ("Window
+-- <suffix>" for a tab, "shell" for a pane) is not a name, so start from the
+-- terminal's title instead, the way Rex's own rename dialog names it. A custom
+-- label is prefilled as the value. In both cases the name is the input's
+-- default value, not just its placeholder.
+function M.prompt(entry, kind, placeholder)
+    local label = kind == "tab" and entry.window_label or entry.block_label
+    if label and label ~= "" and not is_generated_label(entry, kind) then
+        return label, placeholder
+    end
+
+    local title = blocks.describe(entry.session_id, entry.block_id).title
+    if title and title ~= "" then
+        return title, placeholder
+    end
+
+    return "", placeholder
+end
+
 -- Take the name from args, or ask with the current name already filled in.
 function M.ask(raw, current, title, placeholder)
     local name = raw

@@ -15,7 +15,8 @@ rex.action {
     run = function(ctx, args)
         args = args or {}
         local entry = rename.target(ctx, args)
-        local name = rename.ask(args.label, entry.window_label, "Rename Tab", "New tab name")
+        local current, placeholder = rename.prompt(entry, "tab", "New tab name")
+        local name = rename.ask(args.label, current, "Rename Tab", placeholder)
         if not name then
             return
         end

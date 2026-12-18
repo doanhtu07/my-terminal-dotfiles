@@ -15,7 +15,8 @@ rex.action {
     run = function(ctx, args)
         args = args or {}
         local entry = rename.target(ctx, args)
-        local name = rename.ask(args.label, entry.block_label, "Rename Pane", "New pane name")
+        local current, placeholder = rename.prompt(entry, "pane", "New pane name")
+        local name = rename.ask(args.label, current, "Rename Pane", placeholder)
         if not name then
             return
         end
