@@ -1,13 +1,14 @@
 local blocks = require("lib.blocks")
 local cwd = require("lib.cwd")
 local git = require("lib.git")
+local header = require("lib.header")
 
 rex.action {
-    name = "changed_blocks",
-    title = "Changed Blocks…",
-    description = "Pick a block whose directory has uncommitted Git changes.",
+    name = "changed_header_blocks",
+    title = "Changed Header Blocks…",
+    description = "Pick a header block whose directory has uncommitted Git changes.",
     category = "Pane",
-    keywords = "git status dirty changes modified staged untracked repository",
+    keywords = "git status dirty changes modified staged untracked repository header # 📌",
 
     run = function(ctx)
         local entries, list_err = blocks.list(ctx)
@@ -24,20 +25,22 @@ rex.action {
                 break
             end
 
-            local dir = cwd.for_block(entry.block_id, entry.session_id)
-            if dir then
-                local count = counts[dir]
-                if count == nil then
-                    count = git.change_count(dir)
-                    counts[dir] = count or false
-                end
+            if header.is_header(entry.window_label) and header.is_header(entry.block_label) then
+                local dir = cwd.for_block(entry.block_id, entry.session_id)
+                if dir then
+                    local count = counts[dir]
+                    if count == nil then
+                        count = git.change_count(dir)
+                        counts[dir] = count or false
+                    end
 
-                if count and count > 0 then
-                    local info = blocks.describe(entry.session_id, entry.block_id)
-                    local item = blocks.display(entry, info)
-                    item.subtitle = item.subtitle .. " · " .. count .. (count == 1 and " change" or " changes")
-                    item.id = blocks.encode_id(entry.session_id, entry.block_id)
-                    items[#items + 1] = item
+                    if count and count > 0 then
+                        local info = blocks.describe(entry.session_id, entry.block_id)
+                        local item = blocks.display(entry, info)
+                        item.subtitle = item.subtitle .. " · " .. count .. (count == 1 and " change" or " changes")
+                        item.id = blocks.encode_id(entry.session_id, entry.block_id)
+                        items[#items + 1] = item
+                    end
                 end
             end
         end
@@ -49,8 +52,8 @@ rex.action {
         end
 
         local chosen = rex.ui.pick {
-            title = "Changed Blocks",
-            placeholder = "Filter blocks with Git changes",
+            title = "Changed Header Blocks",
+            placeholder = "Filter header blocks with Git changes",
             items = items
         }
         if not chosen then
@@ -82,4 +85,4 @@ rex.action {
     end
 }
 
-return "changed_blocks"
+return "changed_header_blocks"
